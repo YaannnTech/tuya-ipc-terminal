@@ -620,7 +620,7 @@ func GetWebRTCConfig(ctx context.Context, client *http.Client, serverHost string
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("HTTP error: %d - %s", resp.StatusCode, string(body))
+		return nil, &HTTPError{StatusCode: resp.StatusCode, Body: string(body)}
 	}
 
 	var webRTCConfigResponse WebRTCConfigResponse

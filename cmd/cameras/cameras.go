@@ -268,8 +268,8 @@ func discoverCamerasForUser(user *storage.UserSession) ([]storage.CameraInfo, er
 		webrtcConfig, err := tuya.GetWebRTCConfig(ctx, httpClient, user.SessionData.ServerHost, device.DeviceId)
 		if err != nil {
 			if debug {
-				fmt.Fprintf(os.Stdout, "  TUYA_DEBUG WebRTC config failed for %q (device id %s): %v\n",
-					device.DeviceName, tuya.RedactSecret(device.DeviceId), err)
+				fmt.Fprintf(os.Stdout, "  TUYA_DEBUG WebRTC config failed for %q (device id %s): %s\n",
+					device.DeviceName, tuya.RedactSecret(device.DeviceId), tuya.DebugError(err))
 			}
 			continue // Skip if we can't get WebRTC config
 		}

@@ -68,6 +68,32 @@ func apiError(msg string) error {
 	return &APIError{Message: msg, Explained: ExplainMessage(msg)}
 }
 
+// HTTPError is a non-200 HTTP response from the Tuya cloud. Its message
+// includes the response body, so debug output uses DebugError instead.
+type HTTPError struct {
+	StatusCode int
+	Body       string
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("HTTP error: %d - %s", e.StatusCode, e.Body)
+}
+
+// DebugError describes err for debug output: an HTTP error only by its
+// status code (the response body may hold IDs or tokens), a Tuya API error
+// with its English explanation, any other error as is.
+func DebugError(err error) string {
+	var httpErr *HTTPError
+	if errors.As(err, &httpErr) {
+		return fmt.Sprintf("HTTP error: %d (response body not shown)", httpErr.StatusCode)
+	}
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		return apiErr.Explained
+	}
+	return err.Error()
+}
+
 // IsWrongCredentials reports whether err is the Tuya cloud's "wrong account
 // or password" login rejection.
 func IsWrongCredentials(err error) bool {
@@ -174,8 +200,9 @@ func PrintLoginDebug(w io.Writer, result *LoginResult, serverHost string, homeCo
 	fmt.Fprintf(w, "  device count: %d (cameras: %d)\n", deviceCount, cameraCount)
 }
 
-// PrintDeviceDebug writes device details for debugging discovery. Device IDs
-// are redacted, and categories with no value are shown as "(empty)".
+// PrintDeviceDebug writes one line per device for debugging discovery. Device
+// names are quoted, device IDs redacted, and categories with no value are
+// shown as "(empty)".
 func PrintDeviceDebug(w io.Writer, devices []Device) {
 	fmt.Fprintln(w, "TUYA_DEBUG devices (device IDs redacted):")
 	for _, device := range devices {
@@ -187,7 +214,7 @@ func PrintDeviceDebug(w io.Writer, devices []Device) {
 		if IsCameraCategory(device.Category) {
 			camera = "yes"
 		}
-		fmt.Fprintf(w, "  device: %s, category: %s, product id: %s, device id: %s, camera: %s\n",
+		fmt.Fprintf(w, "  device: %q, category: %s, product id: %s, device id: %s, camera: %s\n",
 			device.DeviceName, category, device.ProductId, RedactSecret(device.DeviceId), camera)
 	}
 }
