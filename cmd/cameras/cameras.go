@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"os"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -238,9 +239,24 @@ func discoverCamerasForUser(user *storage.UserSession) ([]storage.CameraInfo, er
 	}
 
 	// Cameras of all own homes (rooms) and of shared homes
-	_, devices := tuya.ListDevices(ctx, httpClient, user.SessionData.ServerHost, func(device tuya.Device) bool {
-		return tuya.IsCameraCategory(device.Category)
-	})
+	debug := tuya.DebugEnabled()
+	var keep func(tuya.Device) bool
+	if !debug {
+		keep = func(device tuya.Device) bool {
+			return tuya.IsCameraCategory(device.Category)
+		}
+	}
+	_, devices := tuya.ListDevices(ctx, httpClient, user.SessionData.ServerHost, keep)
+	if debug {
+		tuya.PrintDeviceDebug(os.Stdout, devices)
+		cameraDevices := devices[:0]
+		for _, device := range devices {
+			if tuya.IsCameraCategory(device.Category) {
+				cameraDevices = append(cameraDevices, device)
+			}
+		}
+		devices = cameraDevices
+	}
 
 	if len(devices) == 0 {
 		return []storage.CameraInfo{}, nil
@@ -251,6 +267,10 @@ func discoverCamerasForUser(user *storage.UserSession) ([]storage.CameraInfo, er
 	for _, device := range devices {
 		webrtcConfig, err := tuya.GetWebRTCConfig(ctx, httpClient, user.SessionData.ServerHost, device.DeviceId)
 		if err != nil {
+			if debug {
+				fmt.Fprintf(os.Stdout, "  TUYA_DEBUG WebRTC config failed for %q (device id %s): %s\n",
+					device.DeviceName, tuya.RedactSecret(device.DeviceId), tuya.DebugError(err))
+			}
 			continue // Skip if we can't get WebRTC config
 		}
 

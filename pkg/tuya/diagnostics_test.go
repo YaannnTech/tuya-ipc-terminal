@@ -147,9 +147,14 @@ func TestCheckLoginSessionDebugOutputHasNoSecrets(t *testing.T) {
 		case "/api/new/common/homeList":
 			fmt.Fprint(w, `{"success":true,"result":[{"gid":7}]}`)
 		case "/api/new/common/roomList":
-			fmt.Fprint(w, `{"success":true,"result":[{"deviceList":[{"deviceId":"a","category":"sp"},{"deviceId":"b","category":"kg"}]}]}`)
+			fmt.Fprint(w, `{"success":true,"result":[{"deviceList":[
+				{"deviceId":"CAMERASECRET12345","deviceName":"Camera","productId":"camera-product","category":"sp"},
+				{"deviceId":"NONCAMERASECRET67890","deviceName":"Other","productId":"other-product","category":"kg"}
+			]}]}`)
 		case "/api/new/playback/shareList":
-			fmt.Fprint(w, `{"success":true,"result":{"securityWebCShareInfoList":[{"deviceInfoList":[{"deviceId":"a","category":"sp"}]}]}}`)
+			fmt.Fprint(w, `{"success":true,"result":{"securityWebCShareInfoList":[
+				{"deviceInfoList":[{"deviceId":"CAMERASECRET12345","deviceName":"Camera","productId":"camera-product","category":"sp"}]}
+			]}}`)
 		}
 	}))
 	defer server.Close()
@@ -165,18 +170,62 @@ func TestCheckLoginSessionDebugOutputHasNoSecrets(t *testing.T) {
 	CheckLoginSession(context.Background(), &out, server.Client(), testServerHost(server), result, true)
 
 	text := out.String()
-	for _, secret := range []string{testSid, testEcode, testClient, testPasswd, testCookie, testToken, testUID} {
+	for _, secret := range []string{
+		testSid, testEcode, testClient, testPasswd, testCookie, testToken, testUID,
+		"CAMERASECRET12345", "NONCAMERASECRET67890",
+	} {
 		if strings.Contains(text, secret) {
 			t.Errorf("debug output contains secret %q:\n%s", secret, text)
 		}
 	}
-	for _, want := range []string{"uid fingerprint: " + uidFingerprint(testUID), "region code: EU", "sid present: true", "home count: 1", "device count: 2 (cameras: 1)"} {
+	for _, want := range []string{
+		"uid fingerprint: " + uidFingerprint(testUID),
+		"region code: EU",
+		"sid present: true",
+		"home count: 1",
+		"device count: 2 (cameras: 1)",
+		"device: \"Camera\", category: sp, product id: camera-product",
+		"device: \"Other\", category: kg, product id: other-product",
+		"camera: yes",
+		"camera: no",
+	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("debug output lacks %q:\n%s", want, text)
 		}
 	}
 	if strings.Contains(text, "Warning") {
 		t.Errorf("unexpected warning with one camera:\n%s", text)
+	}
+}
+
+func TestPrintDeviceDebug(t *testing.T) {
+	devices := []Device{
+		{DeviceName: "Camera", Category: "sp", ProductId: "camera-product", DeviceId: "CAMERASECRET12345"},
+		{DeviceName: "Other", Category: "kg", ProductId: "other-product", DeviceId: "NONCAMERASECRET67890"},
+		{DeviceName: "Uncategorized", DeviceId: "EMPTYCATEGORYSECRET"},
+	}
+	var out bytes.Buffer
+	PrintDeviceDebug(&out, devices)
+
+	text := out.String()
+	for _, want := range []string{
+		"device: \"Camera\", category: sp, product id: camera-product",
+		"device: \"Other\", category: kg, product id: other-product",
+		"device: \"Uncategorized\", category: (empty)",
+		"camera: yes",
+		"camera: no",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("device debug output lacks %q:\n%s", want, text)
+		}
+	}
+	for _, secret := range []string{"CAMERASECRET12345", "NONCAMERASECRET67890", "EMPTYCATEGORYSECRET"} {
+		if strings.Contains(text, secret) {
+			t.Errorf("device debug output contains full device ID %q:\n%s", secret, text)
+		}
+	}
+	if !strings.Contains(text, RedactSecret(devices[0].DeviceId)) {
+		t.Errorf("device debug output lacks redacted ID:\n%s", text)
 	}
 }
 
@@ -242,5 +291,35 @@ func TestIsWrongCredentials(t *testing.T) {
 		if got := IsWrongCredentials(tc.err); got != tc.want {
 			t.Errorf("IsWrongCredentials(%v) = %t, want %t", tc.err, got, tc.want)
 		}
+	}
+}
+
+func TestPrintDeviceDebugQuotesNames(t *testing.T) {
+	var out bytes.Buffer
+	PrintDeviceDebug(&out, []Device{{DeviceName: "Cat\nfeeder", Category: "cwwsq", DeviceId: "FEEDERSECRET123"}})
+
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("want a header and one device line, got %d lines:\n%s", len(lines), out.String())
+	}
+	if !strings.Contains(lines[1], `device: "Cat\nfeeder"`) {
+		t.Errorf("device name not quoted: %s", lines[1])
+	}
+}
+
+func TestDebugErrorHidesHTTPBody(t *testing.T) {
+	err := fmt.Errorf("get config: %w", &HTTPError{StatusCode: 403, Body: `{"devId":"FULLDEVICEID123","token":"SECRETTOKEN"}`})
+	if !strings.Contains(err.Error(), "FULLDEVICEID123") {
+		t.Fatalf("HTTPError.Error changed: %s", err)
+	}
+	got := DebugError(err)
+	if got != "HTTP error: 403 (response body not shown)" {
+		t.Errorf("DebugError = %q", got)
+	}
+	if got := DebugError(apiError("内部错误")); !strings.Contains(got, "internal error") {
+		t.Errorf("DebugError(APIError) = %q, want the English explanation", got)
+	}
+	if got := DebugError(errors.New("timeout")); got != "timeout" {
+		t.Errorf("DebugError(other) = %q", got)
 	}
 }

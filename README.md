@@ -228,6 +228,13 @@ fingerprint is the first 8 hex characters of the SHA-256 of the user ID,
 so the full user ID is never printed; it is enough to see whether a QR
 session and a password session belong to the same user.
 
+When a camera is missing from discovery, run
+`TUYA_DEBUG=1 ./tuya-ipc-terminal cameras refresh` and paste the device
+lines into the issue. They show each device's name, category, product ID
+and whether discovery treats it as a camera; the device ID is redacted.
+For a camera whose WebRTC config request fails, an extra line shows the
+error (for an HTTP error only the status code, not the response body).
+
 #### User Management Commands
 
 ```bash
