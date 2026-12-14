@@ -174,6 +174,24 @@ func PrintLoginDebug(w io.Writer, result *LoginResult, serverHost string, homeCo
 	fmt.Fprintf(w, "  device count: %d (cameras: %d)\n", deviceCount, cameraCount)
 }
 
+// PrintDeviceDebug writes device details for debugging discovery. Device IDs
+// are redacted, and categories with no value are shown as "(empty)".
+func PrintDeviceDebug(w io.Writer, devices []Device) {
+	fmt.Fprintln(w, "TUYA_DEBUG devices (device IDs redacted):")
+	for _, device := range devices {
+		category := device.Category
+		if category == "" {
+			category = "(empty)"
+		}
+		camera := "no"
+		if IsCameraCategory(device.Category) {
+			camera = "yes"
+		}
+		fmt.Fprintf(w, "  device: %s, category: %s, product id: %s, device id: %s, camera: %s\n",
+			device.DeviceName, category, device.ProductId, RedactSecret(device.DeviceId), camera)
+	}
+}
+
 // CheckLoginSession counts the homes and devices visible to a fresh login
 // session. With TUYA_DEBUG set it prints the login diagnostics to w; with
 // warnNoCameras it prints a warning (with OEMLoginHint) when no camera is
@@ -194,6 +212,7 @@ func CheckLoginSession(ctx context.Context, w io.Writer, client *http.Client, se
 
 	if debug {
 		PrintLoginDebug(w, result, serverHost, homeCount, len(devices), cameraCount)
+		PrintDeviceDebug(w, devices)
 	}
 	if warnNoCameras && cameraCount == 0 {
 		fmt.Fprintf(w, "\n! Warning: the login worked, but this session sees no cameras (%d home(s), %d device(s)).\n", homeCount, len(devices))

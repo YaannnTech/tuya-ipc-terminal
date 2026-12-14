@@ -147,9 +147,14 @@ func TestCheckLoginSessionDebugOutputHasNoSecrets(t *testing.T) {
 		case "/api/new/common/homeList":
 			fmt.Fprint(w, `{"success":true,"result":[{"gid":7}]}`)
 		case "/api/new/common/roomList":
-			fmt.Fprint(w, `{"success":true,"result":[{"deviceList":[{"deviceId":"a","category":"sp"},{"deviceId":"b","category":"kg"}]}]}`)
+			fmt.Fprint(w, `{"success":true,"result":[{"deviceList":[
+				{"deviceId":"CAMERASECRET12345","deviceName":"Camera","productId":"camera-product","category":"sp"},
+				{"deviceId":"NONCAMERASECRET67890","deviceName":"Other","productId":"other-product","category":"kg"}
+			]}]}`)
 		case "/api/new/playback/shareList":
-			fmt.Fprint(w, `{"success":true,"result":{"securityWebCShareInfoList":[{"deviceInfoList":[{"deviceId":"a","category":"sp"}]}]}}`)
+			fmt.Fprint(w, `{"success":true,"result":{"securityWebCShareInfoList":[
+				{"deviceInfoList":[{"deviceId":"CAMERASECRET12345","deviceName":"Camera","productId":"camera-product","category":"sp"}]}
+			]}}`)
 		}
 	}))
 	defer server.Close()
@@ -165,18 +170,62 @@ func TestCheckLoginSessionDebugOutputHasNoSecrets(t *testing.T) {
 	CheckLoginSession(context.Background(), &out, server.Client(), testServerHost(server), result, true)
 
 	text := out.String()
-	for _, secret := range []string{testSid, testEcode, testClient, testPasswd, testCookie, testToken, testUID} {
+	for _, secret := range []string{
+		testSid, testEcode, testClient, testPasswd, testCookie, testToken, testUID,
+		"CAMERASECRET12345", "NONCAMERASECRET67890",
+	} {
 		if strings.Contains(text, secret) {
 			t.Errorf("debug output contains secret %q:\n%s", secret, text)
 		}
 	}
-	for _, want := range []string{"uid fingerprint: " + uidFingerprint(testUID), "region code: EU", "sid present: true", "home count: 1", "device count: 2 (cameras: 1)"} {
+	for _, want := range []string{
+		"uid fingerprint: " + uidFingerprint(testUID),
+		"region code: EU",
+		"sid present: true",
+		"home count: 1",
+		"device count: 2 (cameras: 1)",
+		"device: Camera, category: sp, product id: camera-product",
+		"device: Other, category: kg, product id: other-product",
+		"camera: yes",
+		"camera: no",
+	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("debug output lacks %q:\n%s", want, text)
 		}
 	}
 	if strings.Contains(text, "Warning") {
 		t.Errorf("unexpected warning with one camera:\n%s", text)
+	}
+}
+
+func TestPrintDeviceDebug(t *testing.T) {
+	devices := []Device{
+		{DeviceName: "Camera", Category: "sp", ProductId: "camera-product", DeviceId: "CAMERASECRET12345"},
+		{DeviceName: "Other", Category: "kg", ProductId: "other-product", DeviceId: "NONCAMERASECRET67890"},
+		{DeviceName: "Uncategorized", DeviceId: "EMPTYCATEGORYSECRET"},
+	}
+	var out bytes.Buffer
+	PrintDeviceDebug(&out, devices)
+
+	text := out.String()
+	for _, want := range []string{
+		"device: Camera, category: sp, product id: camera-product",
+		"device: Other, category: kg, product id: other-product",
+		"device: Uncategorized, category: (empty)",
+		"camera: yes",
+		"camera: no",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("device debug output lacks %q:\n%s", want, text)
+		}
+	}
+	for _, secret := range []string{"CAMERASECRET12345", "NONCAMERASECRET67890", "EMPTYCATEGORYSECRET"} {
+		if strings.Contains(text, secret) {
+			t.Errorf("device debug output contains full device ID %q:\n%s", secret, text)
+		}
+	}
+	if !strings.Contains(text, RedactSecret(devices[0].DeviceId)) {
+		t.Errorf("device debug output lacks redacted ID:\n%s", text)
 	}
 }
 

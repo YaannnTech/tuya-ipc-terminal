@@ -8,6 +8,12 @@ are releases of the original project,
 
 ## [Unreleased]
 
+### Added
+
+- `TUYA_DEBUG=1` prints device names, categories, product IDs, camera
+  classification and redacted device IDs during login and camera discovery
+  (#47).
+
 ## [0.5.0] - 2026-11-27
 
 ### Added
