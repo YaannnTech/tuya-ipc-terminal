@@ -8,12 +8,14 @@ are releases of the original project,
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-14
+
 ### Added
 
 - `TUYA_DEBUG=1` prints device names, categories, product IDs, camera
   classification and redacted device IDs during login and camera discovery,
   and why `cameras refresh` skips a camera whose WebRTC config request
-  fails (#47).
+  fails (#47, #48).
 
 ## [0.5.0] - 2026-11-27
 
@@ -147,7 +149,8 @@ First release of the fork, based on the original project's 0.0.6.
   current `golang.org/x` modules), which fixes the vulnerabilities
   `govulncheck` reported. Building needs Go 1.26 or newer.
 
-[Unreleased]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.3.0...v0.3.1
