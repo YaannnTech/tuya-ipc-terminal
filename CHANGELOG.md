@@ -8,10 +8,12 @@ are releases of the original project,
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-14
+
 ### Added
 
 - Discovery of `kscwwsq` cameras (pet feeders with camera, reported by
-  @DrSpaldo on a Frienhund ACF180W-C) (#5).
+  @DrSpaldo on a Frienhund ACF180W-C) (#5, #50).
 
 ## [0.5.1] - 2026-12-14
 
@@ -154,7 +156,8 @@ First release of the fork, based on the original project's 0.0.6.
   current `golang.org/x` modules), which fixes the vulnerabilities
   `govulncheck` reported. Building needs Go 1.26 or newer.
 
-[Unreleased]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/YaannnTech/tuya-ipc-terminal/compare/v0.3.1...v0.4.0
