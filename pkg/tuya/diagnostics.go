@@ -22,8 +22,9 @@ const OEMLoginHint = "Password login does not work for OEM accounts (such as Lit
 // CameraCategories lists the Tuya device categories that discovery treats as
 // cameras: sp = smart camera, dghsxj = another camera type, cdsxj = camera
 // type from upstream PR #32, sp_wnq = smart bird feeder camera,
-// ksdjml = video peephole camera (some were moved here from sp).
-var CameraCategories = []string{"sp", "dghsxj", "cdsxj", "sp_wnq", "ksdjml"}
+// ksdjml = video peephole camera (some were moved here from sp),
+// kscwwsq = pet feeder with camera.
+var CameraCategories = []string{"sp", "dghsxj", "cdsxj", "sp_wnq", "ksdjml", "kscwwsq"}
 
 // IsCameraCategory reports whether category is one of CameraCategories.
 func IsCameraCategory(category string) bool {

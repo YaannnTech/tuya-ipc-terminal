@@ -264,6 +264,8 @@ func TestIsCameraCategory(t *testing.T) {
 		{category: "cdsxj", want: true},
 		{category: "sp_wnq", want: true},
 		{category: "ksdjml", want: true},
+		{category: "kscwwsq", want: true},
+		{category: "cwwsq", want: false},
 		{category: "unknown", want: false},
 		{category: "", want: false},
 	}
