@@ -488,6 +488,7 @@ sudo systemctl start tuya-rtsp
 | `cdsxj` | Additional camera type | ⚠️ Discovery supported; stream compatibility may vary |
 | `sp_wnq` | Smart bird feeder cameras | ⚠️ Discovery supported; stream compatibility may vary |
 | `ksdjml` | Video peephole cameras | ⚠️ Discovery supported; stream compatibility may vary |
+| `kscwwsq` | Pet feeders with camera | ⚠️ Discovery supported; stream compatibility may vary |
 | Others | Other Tuya camera categories | ❌ Not discovered |
 
 ## 🐛 Troubleshooting

@@ -8,6 +8,11 @@ are releases of the original project,
 
 ## [Unreleased]
 
+### Added
+
+- Discovery of `kscwwsq` cameras (pet feeders with camera, reported by
+  @DrSpaldo on a Frienhund ACF180W-C) (#5).
+
 ## [0.5.1] - 2026-12-14
 
 ### Added
